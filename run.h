@@ -81,7 +81,7 @@ struct Stat {
 	unsigned int mutations_tc_ds_apobec;
 	unsigned int mutations_c_ds;
 	unsigned int mutations_tc_ds_apobec_hairpin_end;
-	//pO - probability, t - targets coverage. p0 = 2/3 * t
+	//pO - probability, t - targets coverage. p0 = 2/3 * t, except the fourth method
 	//first method: TC ds / total len - (only APOBEC mutagenesis)
 	const double t_theor_first = 1.0 / 8.0;
 	double t_real_first;
@@ -102,11 +102,11 @@ struct Stat {
 	double p0_real_third; // p0_theor_third, or NA if there is no TC ds in window
 	unsigned int k_third; // mutations in TC ds, c -> t or c -> g
 	unsigned int n_third; // mutations in TC ds
-	//fourth method: TC ds on 3' end of hairpin loop / TC ds
+	//fourth method: TC ds on 3' end of hairpin loop / TC ds, among apobec-type only
 	double t_real_fourth;
-	double p0_real_fourth;
+	double p0_real_fourth; // t_real_fourth without a spectrum factor: k_fourth is already apobec-type
 	unsigned int k_fourth; // mutations in TC ds on 3' end of hairpin loop, c -> t or c -> g
-	unsigned int n_fourth; // mutations in TC ds
+	unsigned int n_fourth; // mutations in TC ds, c -> t or c -> g (same class as k_fourth)
 
 	Stat(unsigned int total_len_, unsigned int tc_ds_, unsigned int c_ds_, unsigned int tc_ds_3_end_hairpin_, unsigned int mutations_all_, unsigned int mutations_tc_ds_, unsigned int mutations_tc_ds_apobec_, unsigned int mutations_c_ds_, unsigned int mutations_tc_ds_apobec_hairpin_end_):
 		total_len(total_len_),
@@ -149,9 +149,11 @@ struct Stat {
 				t_real_fourth = (double)tc_ds_3_end_hairpin / tc_ds;
 			else
 				t_real_fourth = NA;
-			p0_real_fourth = (t_real_fourth * 2.0) / 3.0;
+			// no 2/3: the numerator is already restricted to apobec-type substitutions,
+			// so the denominator is the same class and the null is the plain target share
+			p0_real_fourth = t_real_fourth;
 			k_fourth = mutations_tc_ds_apobec_hairpin_end;
-			n_fourth = mutations_tc_ds;
+			n_fourth = mutations_tc_ds_apobec;
 		}
 
 	Stat(const Coverage& coverage, const MutCounts& mutations) :
